@@ -28,6 +28,11 @@
         Consultar Paciente 
     }</button>
 
+@if(pacienteBusquedaErrorMensaje(); as mensaje){
+    <app-alerts [mensaje]="mensaje" (cerrar)="cerrarErrorBusquedaPacientes()"></app-alerts>
+}
+
+
 @if(errorBusqueda()){
     <p>Error al mostrar al paciente. {{errorBusqueda()}}
     </p>

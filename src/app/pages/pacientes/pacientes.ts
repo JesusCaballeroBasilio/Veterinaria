@@ -1,14 +1,19 @@
 import { Component, inject, OnInit, signal, DestroyRef, computed
-  , effect, untracked
+  , effect, untracked,
+  afterNextRender
 } from '@angular/core';
 import { ListaPacientes } from '../../components/lista-pacientes/lista-pacientes';
 import { Paciente } from '../../models/paciente';
 import { FichaPaciente } from '../../components/ficha-paciente/ficha-paciente';
 import { PacienteService } from '../../services/paciente';
 import { finalize, Subject, map, debounceTime, distinctUntilChanged,
-   of, switchMap, delay, Observable } from 'rxjs';
+   of, switchMap, delay, Observable, 
+   catchError,
+   EMPTY,
+   throwError} from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Alerts } from '../../components/alerts/alerts';
+import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
 
 
 @Component({
@@ -32,12 +37,14 @@ export class Pacientes implements OnInit{
   errorBusqueda = signal<string | null>(null);
   cargandoBusqueda = signal<boolean>(false);
   pacientesVisibles = signal<Paciente[]>([]);
+  pacienteBusquedaErrorMensaje = signal<string | null>(null);
+  indicadorCarga = signal<boolean>(false);
 
 
   /*Metodos de ciclo de vida*/
    ngOnInit(): void {
-     this.cargarPacientes();
-     this.configurarBuscador();
+    this.cargarPacientes();
+    this.configurarBuscador();
    }
 
   /*Metodos de la clase*/
@@ -113,9 +120,7 @@ export class Pacientes implements OnInit{
         console.error('No fue posible encontrar al paciente.', error);
         this.errorBusqueda.set('No fue posible encontrar al paciente')
       } 
-    }
-    )
-
+    })
   }
 
   cerrarErrorPacientes(): void {
@@ -172,11 +177,18 @@ export class Pacientes implements OnInit{
         debounceTime(500),
         distinctUntilChanged(), 
         switchMap( nombre => {
+          this.pacienteBusquedaErrorMensaje.set(null);
           if(nombre === ''){
             return of(this.listaPacientes())
           }
-
           return this.filtrarPacientes(nombre)
+          .pipe(
+            catchError((error) => {
+              this.pacienteBusquedaErrorMensaje.set(`${MENSAJES_PACIENTE.ERROR_BUSQUEDA_PACIENTE}`);
+              console.error('Error al realizar la busqueda.', error)
+              return EMPTY;
+            })
+          )
         })
       )
       .subscribe({
@@ -189,16 +201,21 @@ export class Pacientes implements OnInit{
 
     filtrarPacientes(nombre: string): Observable<Paciente[]> {
       console.log('Iniciando busqueda: ', nombre)
+      if(nombre === 'error'){
+         return throwError(() => new Error('Error simulado'))
+      }
        const pacientesEncontrados = this.listaPacientes().filter( 
         paciente => paciente.nombre.toLowerCase()
         .includes(nombre.toLowerCase())
       );
       /* Devolver el observable con un retraso de 2000 ms */
-      return of(pacientesEncontrados).pipe(
-        delay(2000)
-      )
+      return of(pacientesEncontrados).pipe(delay(2000));
+      
     }
-
+    
+    cerrarErrorBusquedaPacientes(): void{
+      this.pacienteBusquedaErrorMensaje.set(null);
+    }
     
 
     
