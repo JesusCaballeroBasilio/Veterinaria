@@ -19,7 +19,12 @@
     placeholder="Buscar paciente por nombre" 
     (input)="buscarPacientePorNombre(nombre.value)"
     type="text"
+    [disabled]="cargandoPacientes() || errorPacientes() !==null"
 />
+@if(pacienteBusquedaError()){
+    <button (click)="buscarPacientePorNombre(nombre.value)">Reintentar</button>
+}
+
 
 <button type="button" [disabled]="!idValido() || cargandoBusqueda()" (click)="buscarPaciente()">
     @if(cargandoBusqueda()){
