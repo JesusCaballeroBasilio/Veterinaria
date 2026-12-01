@@ -38,7 +38,8 @@ export class Pacientes implements OnInit{
   cargandoBusqueda = signal<boolean>(false);
   pacientesVisibles = signal<Paciente[]>([]);
   pacienteBusquedaErrorMensaje = signal<string | null>(null);
-  indicadorCarga = signal<boolean>(false);
+  cargandoBusquedaNombre = signal<boolean>(false);
+  pacienteBusquedaError = signal<boolean>(false);
 
 
   /*Metodos de ciclo de vida*/
@@ -175,26 +176,38 @@ export class Pacientes implements OnInit{
           nombre.trim()
         ),
         debounceTime(500),
-        distinctUntilChanged(), 
+        distinctUntilChanged((prev, curr) => prev === curr && !this.pacienteBusquedaError()), 
         switchMap( nombre => {
+          this.pacienteBusquedaError.set(false);
           this.pacienteBusquedaErrorMensaje.set(null);
           if(nombre === ''){
             return of(this.listaPacientes())
           }
+          this.cargandoBusquedaNombre.set(true);
+          console.log('Iniciando Busqueda');
           return this.filtrarPacientes(nombre)
           .pipe(
             catchError((error) => {
               this.pacienteBusquedaErrorMensaje.set(`${MENSAJES_PACIENTE.ERROR_BUSQUEDA_PACIENTE}`);
+              this.pacienteBusquedaError.set(true);
               console.error('Error al realizar la busqueda.', error)
               return EMPTY;
+            }),
+            finalize(() => {
+              console.log('Finalizando busqueda');
+              this.cargandoBusquedaNombre.set(false);
             })
           )
-        })
+        }),
+      takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (pacientes) => {
           console.log('Pacientes encontrados:', pacientes)
           this.pacientesVisibles.set(pacientes)
+        },
+        complete: () => {
+          console.log('Busqueda completada.')
         }
       })
     }
