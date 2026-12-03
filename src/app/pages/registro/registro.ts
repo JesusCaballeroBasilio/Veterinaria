@@ -1,9 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
 import { Alerts } from '../../components/alerts/alerts';
+import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize } from 'rxjs';
+import { NuevoPaciente, Paciente } from '../../models/paciente';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /*Creando un validator personalizado para evitar que existan espacios en los campos del formulario*/
   function validarEspacios(control: AbstractControl): ValidationErrors | null {
@@ -22,11 +25,18 @@ import { Alerts } from '../../components/alerts/alerts';
   styleUrl: './registro.css',
   templateUrl: './registro.html',
 })
-export class Registro {
+export class Registro implements OnInit{
 
   private pacienteService = inject(PacienteService)
+  private destroyRef = inject(DestroyRef)
 
   private mensajeRegistro = signal<string | null>(null);
+  private cargandoRegistro = signal<boolean>(false);
+
+
+  ngOnInit(): void {
+    this.configurarRegistro();
+  }
 
   formularioPaciente = new FormGroup({
     nombre: new FormControl('', {
@@ -45,24 +55,55 @@ export class Registro {
 
   /* Añadimos un metodo para registrar un paciente y este mismo se comunica con las tarjetas de pacientes para alimentarlas
   Limpiamos el formulario quitandole espacios si es que los tiene antes del primer caracter y despues del ultimo */
+  
+  /* Practicando con exhaustMap para evitar que multiples clicks sobre el boton Registrar generen
+  registros simultaneos mientras se procesa una solicitud*/
+
+  registrarPaciente$ =  new Subject<NuevoPaciente>();
+  
+  configurarRegistro(): void{
+    this.registrarPaciente$.pipe(
+    exhaustMap(nuevoPaciente => {
+      this.cargandoRegistro.set(true);
+      this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_PACIENTE}`);
+      return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
+        finalize(() =>{
+          this.cargandoRegistro.set(false);
+        })
+      )
+    }),
+    takeUntilDestroyed(this.destroyRef))
+    .subscribe({
+      next: (pacienteRecibido) => {
+        console.log('El paciente recibido es: ', pacienteRecibido);
+      },
+      complete: () => {
+        console.log('Paciente registrado correctamente');
+      }
+    })
+  }
+
   registrarPaciente(): void {
     if(this.formularioPaciente.invalid){
       return;
     }
-
+    
     const datosFormulario = this.formularioPaciente.getRawValue();
     datosFormulario.nombre = datosFormulario.nombre.trim();
     datosFormulario.especie = datosFormulario.especie.trim();
-
-    const pacienteRegistrado = this.pacienteService.registrarPaciente(datosFormulario);
-    this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_EXITOSO}: ${pacienteRegistrado.nombre} (ID: ${pacienteRegistrado.id})`)
-
-    this.formularioPaciente.reset();
+    this.registrarPaciente$.next(datosFormulario);
   }
 
   ocultarAlerta(): void {
     this.mensajeRegistro.set(null);
   }
+
+  
+
+
+
+
+
 
 
 }
