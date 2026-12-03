@@ -147,7 +147,7 @@ export class Pacientes implements OnInit{
     actualizarPacienteUntracked(){
       this.edad.set(5);
       this.nombre.set('Rabanito');
-      this.edad.set(40);
+      this.edad.set(10);
     }
 
     constructor() {
@@ -173,7 +173,7 @@ export class Pacientes implements OnInit{
       this.busquedas$
       .pipe(
         map( nombre => 
-          nombre.trim()
+          nombre.trim().toLowerCase()
         ),
         debounceTime(500),
         distinctUntilChanged((prev, curr) => prev === curr && !this.pacienteBusquedaError()), 
@@ -219,11 +219,10 @@ export class Pacientes implements OnInit{
       }
        const pacientesEncontrados = this.listaPacientes().filter( 
         paciente => paciente.nombre.toLowerCase()
-        .includes(nombre.toLowerCase())
+        .includes(nombre)
       );
       /* Devolver el observable con un retraso de 2000 ms */
-      return of(pacientesEncontrados).pipe(delay(2000));
-      
+      return of(pacientesEncontrados).pipe(delay(5000));
     }
     
     cerrarErrorBusquedaPacientes(): void{

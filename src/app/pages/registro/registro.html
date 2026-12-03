@@ -12,7 +12,7 @@
         <option [ngValue]="false">No</option>
     </select>
 
-    <button type="submit" [disabled]="formularioPaciente.invalid" (click)="registrarPaciente()">Registrar Paciente</button>
+    <button type="submit" [disabled]="formularioPaciente.invalid || cargandoRegistro()" (click)="registrarPaciente()">Registrar Paciente</button>
 
 </form>
 

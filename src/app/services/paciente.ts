@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Paciente } from '../models/paciente';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, delay, map, of} from 'rxjs';
 import { UsuarioApi } from '../models/usuarioapi';
 import { NuevoPaciente } from '../models/paciente';
 
@@ -76,7 +76,15 @@ export class PacienteService{
         return this.pacientesRegistrados();
     }
 
-    
+    /* Practicando peticiones asincronas */
+    registrarPacienteAsync(nuevoPaciente: NuevoPaciente): Observable<Paciente>{
+        return of(nuevoPaciente).pipe(delay(3000),
+        map(paciente => {
+            return this.registrarPaciente(paciente)
+        })
+       )
+    }
+
     
 
 
