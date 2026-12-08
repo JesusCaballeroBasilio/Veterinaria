@@ -4,7 +4,7 @@ import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
 import { Alerts } from '../../components/alerts/alerts';
-import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize } from 'rxjs';
+import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize, catchError, EMPTY, onErrorResumeNextWith } from 'rxjs';
 import { NuevoPaciente, Paciente } from '../../models/paciente';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -65,17 +65,29 @@ export class Registro implements OnInit{
     this.registrarPaciente$.pipe(
     exhaustMap(nuevoPaciente => {
       this.cargandoRegistro.set(true);
+      this.formularioPaciente.disable();
       this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_PACIENTE}`);
       return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
+        catchError((error) => {
+          console.error('Ocurrio un error en la ejecucion del registro', error)
+          this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_REGISTRO}` + nuevoPaciente.nombre)
+          this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_BUSQUEDA_PACIENTE}`)
+          return EMPTY;
+        }),
         finalize(() =>{
           this.cargandoRegistro.set(false);
+          this.formularioPaciente.enable();
         })
       )
     }),
     takeUntilDestroyed(this.destroyRef))
     .subscribe({
       next: (pacienteRecibido) => {
-        console.log('El paciente recibido es: ', pacienteRecibido);
+        const nombre = pacienteRecibido.nombre;
+        const id = pacienteRecibido.id
+        console.log('El paciente recibido es: ', nombre, id);
+        this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_EXITOSO}` + " " + nombre + " " + id);
+        this.formularioPaciente.reset();
       },
       complete: () => {
         console.log('Paciente registrado correctamente');
