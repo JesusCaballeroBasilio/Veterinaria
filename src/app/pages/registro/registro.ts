@@ -4,7 +4,7 @@ import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
 import { Alerts } from '../../components/alerts/alerts';
-import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize, catchError, EMPTY, onErrorResumeNextWith, timeout } from 'rxjs';
+import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize, catchError, EMPTY, timeout, TimeoutError } from 'rxjs';
 import { NuevoPaciente, Paciente } from '../../models/paciente';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -70,8 +70,14 @@ export class Registro implements OnInit{
       return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
         timeout(5000),
         catchError((error) => {
+          let tiempoEsperaAgotado =  TimeoutError;
+
+          if(error === tiempoEsperaAgotado){
+            this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_TIEMPO_ESPERA}`)
+          } else{
+            this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_REGISTRO} Nombre:${nuevoPaciente.nombre}`)
+          }
           console.error('Ocurrio un error en la ejecucion del registro', error);
-          this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_REGISTRO} Nombre:${nuevoPaciente.nombre}`)
           return EMPTY;
         }),
         finalize(() =>{
