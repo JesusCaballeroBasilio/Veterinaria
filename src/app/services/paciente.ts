@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Paciente } from '../models/paciente';
 import { HttpClient } from '@angular/common/http';
-import { Observable, delay, map, of, throwError} from 'rxjs';
+import { Observable, delay, map, of, throwError, NEVER} from 'rxjs';
 import { UsuarioApi } from '../models/usuarioapi';
 import { NuevoPaciente } from '../models/paciente';
 
@@ -78,6 +78,9 @@ export class PacienteService{
 
     /* Practicando peticiones asincronas */
     registrarPacienteAsync(nuevoPaciente: NuevoPaciente): Observable<Paciente>{
+        if(nuevoPaciente.nombre === 'espera'){
+            return NEVER;
+        }
         return of(nuevoPaciente).pipe(delay(3000),
         map(paciente => {
             if(paciente.nombre === 'error'){
