@@ -70,9 +70,7 @@ export class Registro implements OnInit{
       return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
         timeout(5000),
         catchError((error) => {
-          let tiempoEsperaAgotado =  TimeoutError;
-
-          if(error === tiempoEsperaAgotado){
+          if(error instanceof TimeoutError){
             this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_TIEMPO_ESPERA}`)
           } else{
             this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_REGISTRO} Nombre:${nuevoPaciente.nombre}`)
@@ -100,10 +98,9 @@ export class Registro implements OnInit{
   }
 
   registrarPaciente(): void {
-    if(this.formularioPaciente.invalid){
+    if(!this.formularioPaciente.valid || this.cargandoRegistro()){
       return;
     }
-    
     const datosFormulario = this.formularioPaciente.getRawValue();
     datosFormulario.nombre = datosFormulario.nombre.trim();
     datosFormulario.especie = datosFormulario.especie.trim();
