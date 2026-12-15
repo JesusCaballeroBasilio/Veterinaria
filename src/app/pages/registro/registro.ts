@@ -9,8 +9,12 @@ import { NuevoPaciente, Paciente } from '../../models/paciente';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /*Creando un validator personalizado para evitar que existan espacios en los campos del formulario*/
-  function validarEspacios(control: AbstractControl): ValidationErrors | null {
+  export function validarEspacios(control: AbstractControl): ValidationErrors | null {
     const texto = control.value;
+
+    if(typeof texto !== 'string'){
+      return { noString: true};
+    }
 
     if(texto.trim().length === 0){
       return { soloEspacios: true };

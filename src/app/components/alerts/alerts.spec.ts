@@ -9,9 +9,11 @@ describe('Alerts', () => {
     await TestBed.configureTestingModule({
       imports: [Alerts],
     }).compileComponents();
-
+ 
     fixture = TestBed.createComponent(Alerts);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('mensaje', 'Mensaje de prueba');
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
