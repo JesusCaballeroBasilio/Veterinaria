@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Paciente } from '../models/paciente';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, delay, map, of, throwError, NEVER} from 'rxjs';
 import { UsuarioApi } from '../models/usuarioapi';
 import { NuevoPaciente } from '../models/paciente';
@@ -77,6 +77,7 @@ export class PacienteService{
     }
 
     /* Practicando peticiones asincronas */
+    /* Comentando el metodo ya que se implementará con metodo HTTP Post
     registrarPacienteAsync(nuevoPaciente: NuevoPaciente): Observable<Paciente>{
         if(nuevoPaciente.nombre === 'espera'){
             return NEVER;
@@ -89,8 +90,15 @@ export class PacienteService{
             return this.registrarPaciente(paciente)
         })
        )
+    } */
+
+
+    registrarPacienteAsync(nuevoPaciente: NuevoPaciente): Observable<Paciente>{
+        const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+        return this.http.post<Paciente>('https://jsonplaceholder.typicode.com/users', nuevoPaciente, { headers });
     }
-    
+
+   
 
 
 }
