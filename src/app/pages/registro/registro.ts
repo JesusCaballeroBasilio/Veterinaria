@@ -4,13 +4,17 @@ import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
 import { Alerts } from '../../components/alerts/alerts';
-import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize } from 'rxjs';
+import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize, catchError, EMPTY, timeout, TimeoutError } from 'rxjs';
 import { NuevoPaciente, Paciente } from '../../models/paciente';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /*Creando un validator personalizado para evitar que existan espacios en los campos del formulario*/
-  function validarEspacios(control: AbstractControl): ValidationErrors | null {
+  export function validarEspacios(control: AbstractControl): ValidationErrors | null {
     const texto = control.value;
+
+    if(typeof texto !== 'string'){
+      return { noString: true};
+    }
 
     if(texto.trim().length === 0){
       return { soloEspacios: true };
@@ -65,29 +69,42 @@ export class Registro implements OnInit{
     this.registrarPaciente$.pipe(
     exhaustMap(nuevoPaciente => {
       this.cargandoRegistro.set(true);
+      this.formularioPaciente.disable();
       this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_PACIENTE}`);
       return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
+        timeout(5000),
+        catchError((error) => {
+          if(error instanceof TimeoutError){
+            this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_TIEMPO_ESPERA}`)
+          } else{
+            this.mensajeRegistro.set(`${MENSAJES_PACIENTE.ERROR_REGISTRO} Nombre:${nuevoPaciente.nombre}`)
+          }
+          console.error('Ocurrio un error en la ejecucion del registro', error);
+          return EMPTY;
+        }),
         finalize(() =>{
           this.cargandoRegistro.set(false);
+          this.formularioPaciente.enable(); 
         })
       )
     }),
     takeUntilDestroyed(this.destroyRef))
     .subscribe({
       next: (pacienteRecibido) => {
-        console.log('El paciente recibido es: ', pacienteRecibido);
-      },
-      complete: () => {
-        console.log('Paciente registrado correctamente');
+        console.log(this.cargandoRegistro());
+        const nombre = pacienteRecibido.nombre;
+        const id = pacienteRecibido.id
+        console.log('El paciente recibido es: ', nombre, id);
+        this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_EXITOSO} Con Nombre: ${nombre} y con el ID asignado: ${id}`);
+        this.formularioPaciente.reset();
       }
     })
   }
 
   registrarPaciente(): void {
-    if(this.formularioPaciente.invalid){
+    if(!this.formularioPaciente.valid || this.cargandoRegistro()){
       return;
     }
-    
     const datosFormulario = this.formularioPaciente.getRawValue();
     datosFormulario.nombre = datosFormulario.nombre.trim();
     datosFormulario.especie = datosFormulario.especie.trim();

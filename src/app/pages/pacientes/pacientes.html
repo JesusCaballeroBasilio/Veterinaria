@@ -25,7 +25,6 @@
     <button (click)="buscarPacientePorNombre(nombre.value)">Reintentar</button>
 }
 
-
 <button type="button" [disabled]="!idValido() || cargandoBusqueda()" (click)="buscarPaciente()">
     @if(cargandoBusqueda()){
         Consultando...

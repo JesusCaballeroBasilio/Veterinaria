@@ -12,6 +12,8 @@ describe('ListaPacientes', () => {
 
     fixture = TestBed.createComponent(ListaPacientes);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('pacientes', 'Mensaje de prueba para lista-pacientes');
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
