@@ -3,6 +3,8 @@ import { PacienteService } from './paciente';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { NuevoPaciente, Paciente } from '../models/paciente';
+import { ReplaySubject } from 'rxjs';
+import { afterNextRender } from '@angular/core';
 
 describe('PacienteService', () => {
   let service: PacienteService;
@@ -83,4 +85,144 @@ describe('PacienteService', () => {
 
 
   })
+
+  it('debe actualizar parcialmente un Paciente', () => {
+    expect.assertions(3);
+
+    const pacienteActualizado: Paciente = { id: 2, nombre: "Rabanito", especie: "Canina", edad: 5, vacunado: true}
+    const cambioNombre: Partial<NuevoPaciente> = {"nombre": "Rabanito"}
+
+
+    service.actualizarPacienteParcial(2, cambioNombre).subscribe((respuesta) => {
+      expect(respuesta).toEqual(pacienteActualizado)
+    })
+
+    // Interceptamos la peticion hacia esa URL
+    const req = httpMock.expectOne('https://jsonplaceholder.typicode.com/users/2');
+
+    // Verificamos el metodo HTTP y el nuevo body enviado
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual(cambioNombre);
+
+    // Simulamos la respuesta del servidor 
+    req.flush( pacienteActualizado, {
+      status: 200,
+      statusText: 'OK'
+    });
+  })
+
+  it('Debe actualizar completamente un paciente', () => {
+    expect.assertions(3);
+    const actualizacion: NuevoPaciente = { nombre: "Juan", especie: "Caballo", edad: 5, vacunado: true}
+    const pacienteActualizadoPut: Paciente = { id: 3, ...actualizacion }
+    
+
+
+    // Llamamos al metodo del servicio y nos suscribimos
+    service.actualizarPaciente(3, actualizacion).subscribe((respuesta) => {
+      expect(respuesta).toEqual(pacienteActualizadoPut);
+    });
+
+    // Interceptamos la peticion esperada 
+
+    const req = httpMock.expectOne('https://jsonplaceholder.typicode.com/users/3');
+
+    // Validamos que sea el metodo PUT y que envie el body correcto 
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(actualizacion);
+
+    // Simulamos la respuesta del servidor 
+    req.flush(pacienteActualizadoPut, {
+      status: 200,
+      statusText: 'OK'
+    });
+  });
+
+  it('Arrojar un error 404 cuando un paciente no existe', () => {
+    const pacientePrueba: Partial<NuevoPaciente> = { nombre: "Firulais" }
+    let errorCapturado: unknown;
+
+    // Llamamos al metodo del servicio y nos suscribimos
+    service.actualizarPacienteParcial(999, pacientePrueba).subscribe({
+      next: () => {
+        throw new Error('La peticion debería haber fallado con error 404')
+      },
+      error: (err) => {
+        errorCapturado = err;
+      },
+    })
+
+    // 2. Interceptas la peticion PATCH esperada
+    const req = httpMock.expectOne('https://jsonplaceholder.typicode.com/users/999');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual(pacientePrueba);
+
+    // 3. Simulas la respuesta con error 404
+    req.flush(
+      { mensaje: 'No fué posible actualizar al Paciente' }, // Cuerpo del error que devuelve el backend
+      { status: 404, statusText: 'Not Found'} // Metadatos HTTP 
+    ); 
+
+    // 4. Verificas cómo reaccionó el código 
+    expect(errorCapturado).toBeInstanceOf(HttpErrorResponse);
+    if(errorCapturado instanceof HttpErrorResponse){
+      expect(errorCapturado.status).toBe(404);
+      expect(errorCapturado.error.mensaje).toBe('No fué posible actualizar al Paciente');
+    }
+  })
+
+  it('debe eliminar un paciente', () => {
+    expect.assertions(3);
+
+    service.eliminarPaciente(5).subscribe((respuesta) => {
+      expect(respuesta).toBeNull();
+    });
+
+
+    const req = httpMock.expectOne('https://jsonplaceholder.typicode.com/users/5')
+
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toBeNull();
+
+    req.flush(null, {
+      status: 204,
+      statusText: 'No Content'
+    })
+  })
+
+  it('Debe arrojar un error 404', () => {
+    let errorCapturado: unknown;
+     
+    service.eliminarPaciente(999).subscribe({
+      next: () => {
+        throw new Error('La peticion debería haber fallado con error 404')
+      }, 
+      error: (err) => {
+        errorCapturado = err;
+      }
+    })
+
+    // Se intercepta la peticion DELETE esperada
+
+    const req = httpMock.expectOne('https://jsonplaceholder.typicode.com/users/999');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toBeNull();
+
+    req.flush({mensaje: 'No fué posible encontrar el contenido.'}, 
+      {
+      status: 404,
+      statusText: 'Not Found'
+    },)
+    
+    expect(errorCapturado).toBeInstanceOf(HttpErrorResponse);
+    if(errorCapturado instanceof HttpErrorResponse){
+      expect(errorCapturado.status).toBe(404);
+      expect(errorCapturado.error.mensaje).toBe('No fué posible encontrar el contenido.');
+    }
+
+    
+
+  })
+
+
 });
