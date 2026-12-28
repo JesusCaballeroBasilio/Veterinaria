@@ -1,5 +1,5 @@
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
-import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, Validators, FormBuilder, NonNullableFormBuilder } from '@angular/forms';
 import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
@@ -41,6 +41,7 @@ export class Registro implements OnInit{
 
   ngOnInit(): void {
     this.configurarRegistro();
+    this.probarFormularioAnidado();
   }
 
 
@@ -52,6 +53,40 @@ export class Registro implements OnInit{
     edad: this.formBuilder.nonNullable.control(0, [Validators.required, Validators.min(0)]), 
     vacunado: this.formBuilder.control<boolean | null>(null)
   });
+
+  
+  // Practicando formularios anidados 
+  formularioRegistroCompleto = this.formBuilder.group({
+    paciente : this.formBuilder.group({
+      nombre: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
+      especie: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
+      edad: this.formBuilder.nonNullable.control(0, [Validators.required, Validators.min(0)]), 
+      vacunado: this.formBuilder.control<boolean | null>(null)
+    }),
+    propietario : this.formBuilder.group({
+      nombre: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
+      telefono: this.formBuilder.nonNullable.control('', [Validators.required, Validators.pattern('^[0-9]{10}$')]),
+      correo: this.formBuilder.nonNullable.control('', [Validators.required, Validators.email])
+    
+    })
+  })
+
+  probarFormularioAnidado(): void {
+    console.log(this.formularioRegistroCompleto.getRawValue());
+
+    this.formularioRegistroCompleto.setValue({ 
+      paciente: {nombre: 'Compi', especie: 'Canina', edad: 5, vacunado: false},
+      propietario: {nombre: 'Jesus', telefono: '5610711800', correo: 'jesus123@gmail.com'}
+    })
+
+    console.log(this.formularioRegistroCompleto.getRawValue());
+    this.formularioRegistroCompleto.patchValue({propietario: {nombre: 'Juan'}})
+    console.log(this.formularioRegistroCompleto.getRawValue());
+
+
+  }
+
+
 
   /* Añadimos un metodo para registrar un paciente y este mismo se comunica con las tarjetas de pacientes para alimentarlas
   Limpiamos el formulario quitandole espacios si es que los tiene antes del primer caracter y despues del ultimo */
