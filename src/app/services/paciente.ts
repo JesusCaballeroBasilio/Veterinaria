@@ -98,7 +98,17 @@ export class PacienteService{
         return this.http.post<Paciente>('https://jsonplaceholder.typicode.com/users', nuevoPaciente, { headers });
     }
 
-   
+    actualizarPacienteParcial(id: number, cambios: Partial<NuevoPaciente>): Observable<Paciente> {
+        return this.http.patch<Paciente>(`https://jsonplaceholder.typicode.com/users/${id}`, cambios);
+    }
+
+    actualizarPaciente(id: number, actualizacion: NuevoPaciente): Observable<Paciente>{
+        return this.http.put<Paciente>(`https://jsonplaceholder.typicode.com/users/${id}`, actualizacion) 
+    }
+
+    eliminarPaciente(id:number): Observable<void>{
+        return this.http.delete<void>(`https://jsonplaceholder.typicode.com/users/${id}`)
+    }
 
 
 }
