@@ -1,11 +1,11 @@
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
 import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
 import { Alerts } from '../../components/alerts/alerts';
-import { exhaustMap, Subject, subscribeOn, takeUntil, of, finalize, catchError, EMPTY, timeout, TimeoutError } from 'rxjs';
-import { NuevoPaciente, Paciente } from '../../models/paciente';
+import { exhaustMap, Subject, finalize, catchError, EMPTY, timeout, TimeoutError } from 'rxjs';
+import { NuevoPaciente } from '../../models/paciente';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /*Creando un validator personalizado para evitar que existan espacios en los campos del formulario*/
@@ -33,6 +33,7 @@ export class Registro implements OnInit{
 
   private pacienteService = inject(PacienteService)
   private destroyRef = inject(DestroyRef)
+  private formBuilder = inject(FormBuilder)
 
   private mensajeRegistro = signal<string | null>(null);
   private cargandoRegistro = signal<boolean>(false);
@@ -42,19 +43,14 @@ export class Registro implements OnInit{
     this.configurarRegistro();
   }
 
-  formularioPaciente = new FormGroup({
-    nombre: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, validarEspacios]
-    }),
-    especie: new FormControl('', {
-      nonNullable: true, 
-      validators: [Validators.required, validarEspacios]
-    }),
-    edad: new FormControl(0, {
-      nonNullable: true,
-      validators: [Validators.required, Validators.min(0)]}),
-    vacunado: new FormControl<boolean | null>(null)
+
+  // Practicando formularios reactivos con formBuilder
+
+  formularioPaciente= this.formBuilder.group({
+    nombre: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
+    especie: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
+    edad: this.formBuilder.nonNullable.control(0, [Validators.required, Validators.min(0)]), 
+    vacunado: this.formBuilder.control<boolean | null>(null)
   });
 
   /* Añadimos un metodo para registrar un paciente y este mismo se comunica con las tarjetas de pacientes para alimentarlas
@@ -114,6 +110,9 @@ export class Registro implements OnInit{
   ocultarAlerta(): void {
     this.mensajeRegistro.set(null);
   }
+
+  
+
 
   
 
