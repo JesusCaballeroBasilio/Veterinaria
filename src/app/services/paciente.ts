@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Paciente } from '../models/paciente';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, delay, map, of, throwError, NEVER} from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { UsuarioApi } from '../models/usuarioapi';
 import { NuevoPaciente } from '../models/paciente';
 
