@@ -1,11 +1,69 @@
-<form [formGroup]="formularioPaciente" (ngSubmit)="registrarPaciente()">
+<form [formGroup]="formularioRegistroCompleto">
+    <div formGroupName="paciente">
+
+        <label for="nombrePaciente">Nombre del paciente:</label>
+        <input id="nombrePaciente" type="text" formControlName="nombre">
+
+        <label for="especiePaciente">Especie del paciente:</label>
+        <input id="especiePaciente" type="text" formControlName="especie">
+
+        <label for="edadPaciente">Edad del paciente:</label>
+        <input id="edadPaciente" type="number" formControlName="edad">
+
+        <label for="vacunadoPaciente">El paciente esta vacunado?:</label>      
+        <select id="vacunadoPaciente" formControlName="vacunado">
+            <option [ngValue]="null">Sin informacion</option>
+            <option [ngValue]="true">Si</option>
+            <option [ngValue]="false">No</option>
+        </select>
+
+    </div>
+
+    &nbsp;&nbsp;&nbsp;
+
+    <div formGroupName="propietario">
+
+        <label for="nombrePropietario">Nombre del propietario:</label>
+        <input id="nombrePropietario" type="text" formControlName="nombre">
+
+        <label for="telefono">Numero telefonico:</label>
+        <input id="telefono" type="text" formControlName="telefono">
+
+        <label for="correo">Correo electronico</label>
+        <input id="correo" type="text" formControlName="correo">
+
+    </div>
+    
+    <button type="button" (click)="obtenerDatosRegistro()">Mostrar Info</button>
+    <button type="button" [disabled]="!formularioRegistroCompleto.valid">Registrar Paciente</button>
+
+    // Botones para precargar informacion del Paciente y del Propietario, asi como actualizar el numero telefonico desde un SetValue
+    <button type="button" (click)="precargarPaciente()">Precargar Paciente</button>
+    <button type="button" (click)="precargarPropietario()">Precargar Propietario</button>
+    <button type="button" (click)="actualizarTelefono()">Actualizar telefono</button>
+
+    //Botones para resetear los inputs de informacion de Paciente y de Propietario
+    <button type="button" (click)="limpiarPaciente()">Limpiar Paciente</button>
+    <button type="button" (click)="limpiarPropietario()">Limpiar Propietario</button>
+    <button type="button" (click)="limpiarRegistroCompleto()">Limpiar formulario</button>
+
+    // Botones para bloquear y desbloquear el input de propietario
+    <button type="button" (click)="bloquearPropietario()">Bloquear propietario</button>
+    <button type="button" (click)="desbloquearPropietario()">Desbloquear propietario</button>
+
+</form>
+
+<form  [formGroup]="formularioPaciente" (ngSubmit)="registrarPaciente()">
     <label for="nombre">Nombre del paciente:</label>
     <input id="nombre" type="text" formControlName="nombre">
+
     <label for="especie">Especie del paciente:</label>
     <input id="especie" type="text" formControlName="especie">
+
     <label for="edad">Edad del paciente:</label>
     <input id="edad" type="number" formControlName="edad">
-    <label for="vacunado">El paciente esta vacunado?:</label>
+
+    <label for="vacunado">El paciente esta vacunado?:</label>      
     <select id="vacunado" formControlName="vacunado">
         <option [ngValue]="null">Sin informacion</option>
         <option [ngValue]="true">Si</option>

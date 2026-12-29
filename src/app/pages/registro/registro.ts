@@ -41,7 +41,7 @@ export class Registro implements OnInit{
 
   ngOnInit(): void {
     this.configurarRegistro();
-    this.probarFormularioAnidado();
+    //this.probarFormularioAnidado();
   }
 
 
@@ -57,7 +57,7 @@ export class Registro implements OnInit{
   
   // Practicando formularios anidados 
   formularioRegistroCompleto = this.formBuilder.group({
-    paciente : this.formBuilder.group({
+    paciente: this.formBuilder.group({
       nombre: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
       especie: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
       edad: this.formBuilder.nonNullable.control(0, [Validators.required, Validators.min(0)]), 
@@ -67,22 +67,41 @@ export class Registro implements OnInit{
       nombre: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
       telefono: this.formBuilder.nonNullable.control('', [Validators.required, Validators.pattern('^[0-9]{10}$')]),
       correo: this.formBuilder.nonNullable.control('', [Validators.required, Validators.email])
-    
     })
   })
 
   probarFormularioAnidado(): void {
     console.log(this.formularioRegistroCompleto.getRawValue());
 
+    // Asignando valores al formulario
     this.formularioRegistroCompleto.setValue({ 
       paciente: {nombre: 'Compi', especie: 'Canina', edad: 5, vacunado: false},
       propietario: {nombre: 'Jesus', telefono: '5610711800', correo: 'jesus123@gmail.com'}
     })
 
+    // Obteniendo los valores del formulario y actualizando parcialmente el nombre
     console.log(this.formularioRegistroCompleto.getRawValue());
     this.formularioRegistroCompleto.patchValue({propietario: {nombre: 'Juan'}})
     console.log(this.formularioRegistroCompleto.getRawValue());
+    
+    // Validando el estatus de los formularios
+    console.log(this.formularioRegistroCompleto.status);
+    console.log(this.formularioRegistroCompleto.controls.paciente.status);
+    console.log(this.formularioRegistroCompleto.controls.propietario.status);
 
+    // Asignar un telefono invalido para probar que se vuelve invalido el grupo propietario
+    this.formularioRegistroCompleto.patchValue({propietario: {telefono: '12345'}})
+    console.log(this.formularioRegistroCompleto.status);
+    console.log(this.formularioRegistroCompleto.controls.paciente.status);
+    console.log(this.formularioRegistroCompleto.controls.propietario.status);
+    console.log(this.formularioRegistroCompleto.controls.propietario.controls.telefono.errors)
+    console.log(this.formularioRegistroCompleto.controls.propietario.controls.telefono.status)
+    this.formularioRegistroCompleto.patchValue({propietario: {telefono: '5610711800'}})
+    console.log(this.formularioRegistroCompleto.controls.propietario.controls.telefono.status)
+    console.log(this.formularioRegistroCompleto.status);
+    console.log(this.formularioRegistroCompleto.controls.paciente.status);
+    console.log(this.formularioRegistroCompleto.controls.propietario.status);
+    console.log(this.formularioRegistroCompleto.controls.propietario.controls.telefono.errors)
 
   }
 
@@ -100,7 +119,7 @@ export class Registro implements OnInit{
     this.registrarPaciente$.pipe(
     exhaustMap(nuevoPaciente => {
       this.cargandoRegistro.set(true);
-      this.formularioPaciente.disable();
+      this.formularioRegistroCompleto.disable();
       this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_PACIENTE}`);
       return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
         timeout(5000),
@@ -115,7 +134,8 @@ export class Registro implements OnInit{
         }),
         finalize(() =>{
           this.cargandoRegistro.set(false);
-          this.formularioPaciente.enable(); 
+          this.formularioRegistroCompleto.enable(); 
+          this.formularioRegistroCompleto.controls.paciente.reset();
         })
       )
     }),
@@ -127,18 +147,17 @@ export class Registro implements OnInit{
         const id = pacienteRecibido.id
         console.log('El paciente recibido es: ', nombre, id);
         this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_EXITOSO} Con Nombre: ${nombre} y con el ID asignado: ${id}`);
-        this.formularioPaciente.reset();
+        this.formularioRegistroCompleto.controls.paciente.reset();
       }
     })
   }
 
   registrarPaciente(): void {
-    if(!this.formularioPaciente.valid || this.cargandoRegistro()){
+    if(!this.formularioRegistroCompleto.valid || this.cargandoRegistro()){
       return;
     }
-    const datosFormulario = this.formularioPaciente.getRawValue();
-    datosFormulario.nombre = datosFormulario.nombre.trim();
-    datosFormulario.especie = datosFormulario.especie.trim();
+    this.construirNuevoPaciente()
+
     this.registrarPaciente$.next(datosFormulario);
   }
 
@@ -146,11 +165,61 @@ export class Registro implements OnInit{
     this.mensajeRegistro.set(null);
   }
 
+  obtenerDatosRegistro(): void { 
+    const datosRegistro = this.formularioRegistroCompleto.getRawValue();
+    const datosPaciente = this.formularioRegistroCompleto.controls.paciente.getRawValue();
+    const datosPropietario = this.formularioRegistroCompleto.controls.propietario.getRawValue();
+
+    // Otra manera de acceder a los valores del formulario es a traves de la variable que obtiene informacion completa del mismo
+    // const datosPaciente = datosRegistro.paciente
+    // const datosPropietario = datosRegistro.propietario
+
+    console.log(datosRegistro, datosPaciente, datosPropietario);
+  }
+
+
+  precargarPaciente(): void {
+    this.formularioRegistroCompleto.controls.paciente.setValue({nombre: 'Rabanito', especie: 'Felina', edad: 2, vacunado: false})
+  }
   
+  precargarPropietario(): void {
+    this.formularioRegistroCompleto.controls.propietario.setValue({nombre: 'Jesus', telefono: '5610711800', correo: 'jesus123@gmail.com'})
+  }
 
+  actualizarTelefono(): void {
+    this.formularioRegistroCompleto.controls.propietario.controls.telefono.setValue('5531492755');
+  }
 
+  limpiarPaciente(): void { 
+    this.formularioRegistroCompleto.controls.paciente.reset();
+  }
+
+  limpiarPropietario(): void { 
+    this.formularioRegistroCompleto.controls.propietario.reset();
+  }
+
+  limpiarRegistroCompleto(): void { 
+    this.formularioRegistroCompleto.reset();
+  }
+
+  bloquearPropietario(): void {
+    this.formularioRegistroCompleto.controls.propietario.disable();
+  }
+
+  desbloquearPropietario(): void {
+    this.formularioRegistroCompleto.controls.propietario.enable();
+  }
   
+  construirNuevoPaciente(): NuevoPaciente {
 
+    const nuevoPaciente = this.formularioRegistroCompleto.controls.paciente.getRawValue();
+    nuevoPaciente.nombre = nuevoPaciente.nombre.trim();
+    nuevoPaciente.especie = nuevoPaciente.especie.trim();
+
+    return nuevoPaciente;
+  }
+
+ 
 
 
 
