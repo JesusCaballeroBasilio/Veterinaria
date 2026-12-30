@@ -1,4 +1,4 @@
-<form [formGroup]="formularioRegistroCompleto">
+<form [formGroup]="formularioRegistroCompleto" (ngSubmit)="registrarPaciente()">
     <div formGroupName="paciente">
 
         <label for="nombrePaciente">Nombre del paciente:</label>
@@ -35,42 +35,22 @@
     </div>
     
     <button type="button" (click)="obtenerDatosRegistro()">Mostrar Info</button>
-    <button type="button" [disabled]="!formularioRegistroCompleto.valid">Registrar Paciente</button>
+    <button type="submit" [disabled]="!formularioRegistroCompleto.valid || cargandoRegistro()">Registrar Paciente</button>
 
-    // Botones para precargar informacion del Paciente y del Propietario, asi como actualizar el numero telefonico desde un SetValue
-    <button type="button" (click)="precargarPaciente()">Precargar Paciente</button>
-    <button type="button" (click)="precargarPropietario()">Precargar Propietario</button>
-    <button type="button" (click)="actualizarTelefono()">Actualizar telefono</button>
+    
+    <!-- Botones para precargar informacion del Paciente y del Propietario, asi como actualizar el numero telefonico desde un SetValue -->
+    <button type="button" [disabled]="cargandoRegistro()" (click)="precargarPaciente()">Precargar Paciente</button>
+    <button type="button" [disabled]="cargandoRegistro() || formularioRegistroCompleto.controls.propietario.disabled" (click)="precargarPropietario()">Precargar Propietario</button>
+    <button type="button" [disabled]="cargandoRegistro() || formularioRegistroCompleto.controls.propietario.disabled" (click)="actualizarTelefono()">Actualizar telefono</button>
 
-    //Botones para resetear los inputs de informacion de Paciente y de Propietario
-    <button type="button" (click)="limpiarPaciente()">Limpiar Paciente</button>
-    <button type="button" (click)="limpiarPropietario()">Limpiar Propietario</button>
-    <button type="button" (click)="limpiarRegistroCompleto()">Limpiar formulario</button>
+    <!-- //Botones para resetear los inputs de informacion de Paciente y de Propietario -->
+    <button type="button" [disabled]="cargandoRegistro()" (click)="limpiarPaciente()">Limpiar Paciente</button>
+    <button type="button" [disabled]="cargandoRegistro() || formularioRegistroCompleto.controls.propietario.disabled" (click)="limpiarPropietario()">Limpiar Propietario</button>
+    <button type="button" [disabled]="cargandoRegistro() || formularioRegistroCompleto.controls.propietario.disabled" (click)="limpiarRegistroCompleto()">Limpiar formulario</button>
 
-    // Botones para bloquear y desbloquear el input de propietario
-    <button type="button" (click)="bloquearPropietario()">Bloquear propietario</button>
-    <button type="button" (click)="desbloquearPropietario()">Desbloquear propietario</button>
-
-</form>
-
-<form  [formGroup]="formularioPaciente" (ngSubmit)="registrarPaciente()">
-    <label for="nombre">Nombre del paciente:</label>
-    <input id="nombre" type="text" formControlName="nombre">
-
-    <label for="especie">Especie del paciente:</label>
-    <input id="especie" type="text" formControlName="especie">
-
-    <label for="edad">Edad del paciente:</label>
-    <input id="edad" type="number" formControlName="edad">
-
-    <label for="vacunado">El paciente esta vacunado?:</label>      
-    <select id="vacunado" formControlName="vacunado">
-        <option [ngValue]="null">Sin informacion</option>
-        <option [ngValue]="true">Si</option>
-        <option [ngValue]="false">No</option>
-    </select>
-
-    <button type="submit" [disabled]="!formularioPaciente.valid || cargandoRegistro()">Registrar Paciente</button>
+    <!-- // Botones para bloquear y desbloquear el input de propietario -->
+    <button type="button" [disabled]="cargandoRegistro() || !formularioRegistroCompleto.controls.propietario.valid" (click)="bloquearPropietario()">Bloquear propietario</button>
+    <button type="button" [disabled]="cargandoRegistro() || formularioRegistroCompleto.controls.propietario.enabled" (click)="desbloquearPropietario()">Desbloquear propietario</button>
 
 </form>
 

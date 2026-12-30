@@ -1,5 +1,5 @@
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
-import { ReactiveFormsModule, Validators, FormBuilder, NonNullableFormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
 import { PacienteService } from '../../services/paciente';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MENSAJES_PACIENTE } from '../../constants/mensaje.constants';
@@ -43,17 +43,6 @@ export class Registro implements OnInit{
     this.configurarRegistro();
     //this.probarFormularioAnidado();
   }
-
-
-  // Practicando formularios reactivos con formBuilder
-
-  formularioPaciente= this.formBuilder.group({
-    nombre: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
-    especie: this.formBuilder.nonNullable.control('', [Validators.required, validarEspacios]),
-    edad: this.formBuilder.nonNullable.control(0, [Validators.required, Validators.min(0)]), 
-    vacunado: this.formBuilder.control<boolean | null>(null)
-  });
-
   
   // Practicando formularios anidados 
   formularioRegistroCompleto = this.formBuilder.group({
@@ -118,9 +107,13 @@ export class Registro implements OnInit{
   configurarRegistro(): void{
     this.registrarPaciente$.pipe(
     exhaustMap(nuevoPaciente => {
+      const saberEstadoPropietario: boolean = this.formularioRegistroCompleto.controls.propietario.disabled
+
       this.cargandoRegistro.set(true);
       this.formularioRegistroCompleto.disable();
       this.mensajeRegistro.set(`${MENSAJES_PACIENTE.REGISTRO_PACIENTE}`);
+      
+      
       return this.pacienteService.registrarPacienteAsync(nuevoPaciente).pipe(
         timeout(5000),
         catchError((error) => {
@@ -134,8 +127,10 @@ export class Registro implements OnInit{
         }),
         finalize(() =>{
           this.cargandoRegistro.set(false);
-          this.formularioRegistroCompleto.enable(); 
-          this.formularioRegistroCompleto.controls.paciente.reset();
+          this.formularioRegistroCompleto.enable();
+          if(saberEstadoPropietario === true){
+            this.formularioRegistroCompleto.controls.propietario.disable();
+          }
         })
       )
     }),
@@ -156,7 +151,7 @@ export class Registro implements OnInit{
     if(!this.formularioRegistroCompleto.valid || this.cargandoRegistro()){
       return;
     }
-    this.construirNuevoPaciente()
+    const datosFormulario = this.construirNuevoPaciente();
 
     this.registrarPaciente$.next(datosFormulario);
   }
@@ -179,34 +174,58 @@ export class Registro implements OnInit{
 
 
   precargarPaciente(): void {
+    if(!this.formularioRegistroCompleto.controls.paciente.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.paciente.setValue({nombre: 'Rabanito', especie: 'Felina', edad: 2, vacunado: false})
   }
   
   precargarPropietario(): void {
+    if(!this.formularioRegistroCompleto.controls.propietario.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.propietario.setValue({nombre: 'Jesus', telefono: '5610711800', correo: 'jesus123@gmail.com'})
   }
 
   actualizarTelefono(): void {
+    if(!this.formularioRegistroCompleto.controls.propietario.controls.telefono.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.propietario.controls.telefono.setValue('5531492755');
   }
 
   limpiarPaciente(): void { 
+    if(!this.formularioRegistroCompleto.controls.paciente.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.paciente.reset();
   }
 
   limpiarPropietario(): void { 
+    if(!this.formularioRegistroCompleto.controls.propietario.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.propietario.reset();
   }
 
   limpiarRegistroCompleto(): void { 
+    if(!this.formularioRegistroCompleto.controls.propietario.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.reset();
   }
 
   bloquearPropietario(): void {
+    if(!this.formularioRegistroCompleto.controls.propietario.valid || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.propietario.disable();
   }
 
   desbloquearPropietario(): void {
+    if(this.formularioRegistroCompleto.controls.propietario.enabled || this.cargandoRegistro()){
+      return;
+    }
     this.formularioRegistroCompleto.controls.propietario.enable();
   }
   
